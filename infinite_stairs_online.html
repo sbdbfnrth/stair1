@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>INFINITE STAIRS</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>if(!window.Peer) document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
+<style>
+  :root {
+    --bg-base: #070b14;
+    --bg-card: rgba(15, 23, 42, 0.84);
+    --bg-sub: rgba(9, 14, 26, 0.9);
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --border-active: rgba(56, 189, 248, 0.5);
+    --accent-blue: #38bdf8;
+    --accent-amber: #fbbf24;
+    --accent-emerald: #34d399;
+    --accent-rose: #fb7185;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-base);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.14), transparent),
+      radial-gradient(ellipse 60% 45% at 90% 100%, rgba(99, 102, 241, 0.12), transparent);
+    color: var(--text-primary);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Malgun Gothic', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .glass-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 14px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(9, 14, 26, 0.94);
+    color: #fff;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.92);
+    color: #f1f5f9;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button:hover:not(:disabled) {
+    background: rgba(51, 65, 85, 0.96);
+    border-color: rgba(148, 163, 184, 0.42);
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #fff;
+  }
+  .btn-emerald {
+    background: linear-gradient(135deg, #059669, #10b981);
+    border-color: rgba(52, 211, 153, 0.5);
+    color: #022c22;
+    font-weight: 800;
+  }
+  .btn-amber {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #1c1917;
+    font-weight: 800;
+  }
+
+  /* ==================== 초기 로그인 게이트 ==================== */
+  #authScreen {
+    width: min(380px, 94vw);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .auth-title {
+    margin: 0;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .auth-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  #authFeedback {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    min-height: 16px;
+    color: var(--accent-rose);
+  }
+
+  /* ==================== 메인 게임 화면 ==================== */
+  #gameScreen {
+    display: none;
+    width: min(1160px, 97vw);
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+  .user-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .user-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .room-bar {
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .room-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  input#roomInput {
+    width: 112px;
+    padding: 9px 10px;
+    text-align: center;
+    font-weight: 900;
+    letter-spacing: 2px;
+  }
+  .room-badge {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent-blue);
+  }
+
+  .arena-grid {
+    display: grid;
+    grid-template-columns: minmax(360px, 540px) 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 940px) {
+    .arena-grid {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+    .side-col { width: min(540px, 100%); }
+  }
+
+  .stage-card {
+    width: 100%;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  canvas#stage {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #3898d4;
+    touch-action: manipulation;
+  }
+
+  #stageOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 11, 20, 0.56);
+    backdrop-filter: blur(3px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 8;
+  }
+  #ovIcon { font-size: 42px; }
+  #ovFloor { font-size: 32px; font-weight: 900; color: #fff; }
+  #ovState { font-size: 14px; font-weight: 800; color: var(--accent-amber); letter-spacing: 1px; }
+
+  .pad-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .pad-btn {
+    padding: 18px 12px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    touch-action: manipulation;
+    transition: transform 0.04s ease, box-shadow 0.04s ease;
+  }
+  .pad-btn.turn {
+    background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%);
+    border: 2px solid #fb7185;
+    box-shadow: 0 5px 0 #9f1239;
+    color: #881337;
+  }
+  .pad-btn.climb {
+    background: linear-gradient(180deg, #fefce8 0%, #fde68a 100%);
+    border: 2px solid #f59e0b;
+    box-shadow: 0 5px 0 #78350f;
+    color: #78350f;
+  }
+  .pad-btn:active,
+  .pad-btn.pressed {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #1e293b;
+  }
+  .pad-btn .k-main { font-size: 19px; font-weight: 900; }
+  .pad-btn .k-sub { font-size: 12px; font-weight: 800; opacity: 0.8; }
+
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-card { padding: 14px 16px; }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .kpi-box {
+    background: var(--bg-sub);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .kpi-box .lbl { font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+  .kpi-box .val { font-size: 18px; font-weight: 900; color: #fff; }
+
+  .scroll-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: var(--bg-sub);
+    border: 1px solid var(--border-subtle);
+    font-size: 13px;
+  }
+  .list-row.me {
+    border-color: var(--border-active);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .list-row .l-main { font-weight: 800; color: #f8fafc; }
+  .list-row .r-val { font-weight: 900; color: var(--accent-amber); font-size: 14px; }
+  .diff-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+  .diff-up { background: rgba(251, 113, 133, 0.2); color: #fda4af; }
+  .diff-down { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+  .diff-same { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+  /* ==================== 키 설정 모달 ==================== */
+  #keyModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 15, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .modal-box {
+    width: min(380px, 94vw);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 900; }
+  .bind-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-sub);
+    border: 1px solid var(--border-subtle);
+  }
+  .bind-label { font-size: 13.5px; font-weight: 800; }
+  .bind-slots { display: flex; gap: 6px; }
+  .key-slot {
+    min-width: 72px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+  .key-slot.listening {
+    border-color: var(--accent-amber);
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--accent-amber);
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. 초기 로그인 화면 -->
+<section id="authScreen" class="glass-card">
+  <h1 class="auth-title">INFINITE STAIRS</h1>
+  <form id="authForm" class="auth-form" onsubmit="return false;">
+    <input id="authUser" maxlength="14" placeholder="아이디" autocomplete="username">
+    <input id="authPass" type="password" maxlength="32" placeholder="비밀번호" autocomplete="current-password">
+    <input id="authNick" maxlength="12" placeholder="닉네임 (가입 시)">
+    <div class="auth-btn-row">
+      <button id="loginBtn" type="button" class="btn-primary">로그인</button>
+      <button id="registerBtn" type="button" class="btn-emerald">회원가입</button>
+    </div>
+  </form>
+  <div id="authFeedback"></div>
+</section>
+
+<!-- 2. 메인 게임 화면 -->
+<div id="gameScreen">
+  <header class="topbar glass-card">
+    <div class="user-badge">
+      <span class="user-dot"></span>
+      <span id="headerNick">플레이어</span>
+    </div>
+    <div class="top-actions">
+      <button id="keyBindBtn" type="button">⌨️ 키 설정</button>
+      <button id="soundBtn" type="button">🔊</button>
+      <button id="logoutBtn" type="button">로그아웃</button>
+    </div>
+  </header>
+
+  <section class="room-bar glass-card">
+    <div class="room-controls">
+      <button id="soloModeBtn" type="button" class="btn-primary">혼자 하기</button>
+      <button id="createRoomBtn" type="button" class="btn-amber">방 만들기</button>
+      <input id="roomInput" maxlength="4" type="number" placeholder="코드 4자리">
+      <button id="joinRoomBtn" type="button">참가</button>
+    </div>
+    <div id="roomTag" class="room-badge">솔로</div>
+  </section>
+
+  <main class="arena-grid">
+    <section class="stage-card glass-card">
+      <div class="canvas-wrap">
+        <canvas id="stage" width="540" height="720"></canvas>
+        <div id="stageOverlay">
+          <div id="ovIcon">🪜</div>
+          <div id="ovFloor">0층</div>
+          <div id="ovState">READY</div>
+        </div>
+      </div>
+
+      <div class="pad-grid">
+        <button id="turnBtn" class="pad-btn turn" type="button">
+          <span class="k-main">⇄ 방향 전환</span>
+          <span id="turnKeyHint" class="k-sub">← / A</span>
+        </button>
+        <button id="climbBtn" class="pad-btn climb" type="button">
+          <span class="k-main">▲ 오르기</span>
+          <span id="climbKeyHint" class="k-sub">→ / Space</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="side-col">
+      <section class="panel-card glass-card">
+        <div class="panel-head">
+          <h3>기록</h3>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="lbl">현재</div>
+            <div id="curFloorVal" class="val">0층</div>
+          </div>
+          <div class="kpi-box">
+            <div class="lbl">최고</div>
+            <div id="bestFloorVal" class="val" style="color:var(--accent-blue);">0층</div>
+          </div>
+          <div class="kpi-box">
+            <div class="lbl">판수</div>
+            <div id="gamesVal" class="val" style="color:var(--accent-amber);">0판</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card glass-card">
+        <div class="panel-head">
+          <h3>참가자</h3>
+        </div>
+        <div id="roomMembersList" class="scroll-list"></div>
+      </section>
+
+      <section class="panel-card glass-card">
+        <div class="panel-head">
+          <h3>랭킹</h3>
+        </div>
+        <div id="globalRankList" class="scroll-list"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 키 설정 모달 -->
+<div id="keyModal">
+  <div class="modal-box glass-card">
+    <div class="modal-head">
+      <h3>키 설정</h3>
+      <button id="closeKeyModalBtn" type="button" style="padding:5px 10px;">✕</button>
+    </div>
+
+    <div class="bind-row">
+      <span class="bind-label">⇄ 방향 전환</span>
+      <div class="bind-slots">
+        <button type="button" class="key-slot" data-action="turn" data-slot="0">←</button>
+        <button type="button" class="key-slot" data-action="turn" data-slot="1">A</button>
+      </div>
+    </div>
+
+    <div class="bind-row">
+      <span class="bind-label">▲ 오르기</span>
+      <div class="bind-slots">
+        <button type="button" class="key-slot" data-action="climb" data-slot="0">→</button>
+        <button type="button" class="key-slot" data-action="climb" data-slot="1">Space</button>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="resetKeysBtn" type="button">초기화</button>
+      <button id="doneKeysBtn" type="button" class="btn-primary">완료</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ==================== Firebase Realtime Database 연결 ==================== */
+const FIREBASE_DB_URL = "https://stair-e32c1-default-rtdb.firebaseio.com";
+const CACHE_KEY = 'inf_stairs_cache_v6';
+const SESSION_KEY = 'inf_stairs_session_v6';
+const KEYBIND_KEY = 'inf_stairs_keybinds_v6';
+
+const mulberry = a => () => {
+  a |= 0;
+  a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
+/* ==================== 사용자 지정 키 설정 ==================== */
+const DEFAULT_BINDS = {
+  turn: ['ArrowLeft', 'KeyA'],
+  climb: ['ArrowRight', 'Space']
+};
+let keyBinds = loadKeyBinds();
+let listeningTarget = null; // { action: 'turn'|'climb', slot: 0|1 }
+
+function loadKeyBinds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEYBIND_KEY) || 'null');
+    if (raw && Array.isArray(raw.turn) && Array.isArray(raw.climb)) {
+      return {
+        turn: [raw.turn[0] || 'ArrowLeft', raw.turn[1] || 'KeyA'],
+        climb: [raw.climb[0] || 'ArrowRight', raw.climb[1] || 'Space']
+      };
+    }
+  } catch (e) {}
+  return { turn: [...DEFAULT_BINDS.turn], climb: [...DEFAULT_BINDS.climb] };
+}
+
+function saveKeyBinds() {
+  try { localStorage.setItem(KEYBIND_KEY, JSON.stringify(keyBinds)); } catch (e) {}
+  refreshKeyBindUI();
+}
+
+function formatKeyCode(code) {
+  if (!code) return '-';
+  const map = {
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    Space: 'Space',
+    ShiftLeft: 'L-Shift',
+    ShiftRight: 'R-Shift',
+    ControlLeft: 'L-Ctrl',
+    ControlRight: 'R-Ctrl',
+    AltLeft: 'L-Alt',
+    AltRight: 'R-Alt',
+    Enter: 'Enter',
+    Backquote: '`',
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Semicolon: ';',
+    Quote: "'"
+  };
+  if (map[code]) return map[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num' + code.slice(6);
+  return code;
+}
+
+function refreshKeyBindUI() {
+  const turnLabel = `${formatKeyCode(keyBinds.turn[0])} / ${formatKeyCode(keyBinds.turn[1])}`;
+  const climbLabel = `${formatKeyCode(keyBinds.climb[0])} / ${formatKeyCode(keyBinds.climb[1])}`;
+  $('turnKeyHint').textContent = turnLabel;
+  $('climbKeyHint').textContent = climbLabel;
+
+  document.querySelectorAll('.key-slot').forEach(btn => {
+    const act = btn.dataset.action;
+    const sl = Number(btn.dataset.slot);
+    const isListening = listeningTarget && listeningTarget.action === act && listeningTarget.slot === sl;
+    btn.classList.toggle('listening', isListening);
+    btn.textContent = isListening ? '...' : formatKeyCode(keyBinds[act][sl]);
+  });
+}
+
+function openKeyModal() {
+  listeningTarget = null;
+  refreshKeyBindUI();
+  $('keyModal').style.display = 'flex';
+}
+
+function closeKeyModal() {
+  listeningTarget = null;
+  refreshKeyBindUI();
+  $('keyModal').style.display = 'none';
+}
+
+$('keyBindBtn').onclick = () => { $('keyBindBtn').blur(); openKeyModal(); };
+$('closeKeyModalBtn').onclick = closeKeyModal;
+$('doneKeysBtn').onclick = closeKeyModal;
+$('resetKeysBtn').onclick = () => {
+  keyBinds = { turn: [...DEFAULT_BINDS.turn], climb: [...DEFAULT_BINDS.climb] };
+  listeningTarget = null;
+  saveKeyBinds();
+};
+$('keyModal').addEventListener('click', e => {
+  if (e.target === $('keyModal')) closeKeyModal();
+});
+document.querySelectorAll('.key-slot').forEach(btn => {
+  btn.onclick = () => {
+    listeningTarget = { action: btn.dataset.action, slot: Number(btn.dataset.slot) };
+    refreshKeyBindUI();
+  };
+});
+
+/* ==================== Firebase 계정 / 랭킹 동기화 ==================== */
+let currentUser = null;
+let bestFloor = 0;
+let globalRankTimer = null;
+
+function readCache() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+    return {
+      accounts: (d.accounts && typeof d.accounts === 'object') ? d.accounts : {},
+      rankings: (d.rankings && typeof d.rankings === 'object') ? d.rankings : {}
+    };
+  } catch (e) {
+    return { accounts: {}, rankings: {} };
+  }
+}
+
+function writeCache(data) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+function saveSession(userObj) {
+  try {
+    if (userObj) localStorage.setItem(SESSION_KEY, JSON.stringify(userObj));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
+}
+
+async function fbGet(path) {
+  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return await res.json();
+}
+
+async function fbPut(path, payload) {
+  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return await res.json();
+}
+
+async function syncUserToCloud(userObj) {
+  if (!userObj || !userObj.id) return;
+  const cache = readCache();
+  const prev = cache.accounts[userObj.id] || {};
+  const merged = {
+    id: userObj.id,
+    password: userObj.password !== undefined ? userObj.password : (prev.password || ''),
+    nick: userObj.nick || prev.nick || userObj.id,
+    bestFloor: Math.max(Number(userObj.bestFloor) || 0, Number(prev.bestFloor) || 0),
+    games: Math.max(Number(userObj.games) || 0, Number(prev.games) || 0),
+    updatedAt: Date.now()
+  };
+
+  cache.accounts[userObj.id] = merged;
+  cache.rankings[userObj.id] = {
+    id: merged.id,
+    nick: merged.nick,
+    bestFloor: merged.bestFloor,
+    games: merged.games,
+    updatedAt: merged.updatedAt
+  };
+  writeCache(cache);
+
+  try {
+    await Promise.all([
+      fbPut(`accounts/${encodeURIComponent(merged.id)}`, merged),
+      fbPut(`rankings/${encodeURIComponent(merged.id)}`, cache.rankings[merged.id])
+    ]);
+  } catch (e) {}
+}
+
+async function refreshGlobalRanks() {
+  try {
+    const remote = await fbGet('rankings');
+    const cache = readCache();
+    if (remote && typeof remote === 'object') {
+      for (const [id, r] of Object.entries(remote)) {
+        if (!r || !id) continue;
+        const cur = cache.rankings[id];
+        const rBest = Number(r.bestFloor) || 0;
+        const rGames = Number(r.games) || 0;
+        if (!cur || rBest >= (cur.bestFloor || 0) || rGames >= (cur.games || 0)) {
+          cache.rankings[id] = {
+            id,
+            nick: r.nick || (cur && cur.nick) || id,
+            bestFloor: Math.max(rBest, cur ? (cur.bestFloor || 0) : 0),
+            games: Math.max(rGames, cur ? (cur.games || 0) : 0),
+            updatedAt: Number(r.updatedAt) || Date.now()
+          };
+        }
+      }
+      writeCache(cache);
+      if (currentUser && cache.rankings[currentUser.id]) {
+        const syncedBest = cache.rankings[currentUser.id].bestFloor || 0;
+        if (syncedBest > currentUser.bestFloor) {
+          currentUser.bestFloor = syncedBest;
+          bestFloor = syncedBest;
+          saveSession(currentUser);
+          $('bestFloorVal').textContent = bestFloor + '층';
+        }
+      }
+    }
+  } catch (e) {}
+  renderGlobalRanking();
+}
+
+function recordPlayerProgress(newFloor, addGameCount = false) {
+  if (!currentUser) return;
+  let changed = false;
+
+  if (newFloor > (currentUser.bestFloor || 0)) {
+    currentUser.bestFloor = newFloor;
+    bestFloor = newFloor;
+    changed = true;
+  }
+  if (addGameCount) {
+    currentUser.games = (currentUser.games || 0) + 1;
+    changed = true;
+  }
+
+  $('bestFloorVal').textContent = currentUser.bestFloor + '층';
+  $('gamesVal').textContent = currentUser.games + '판';
+  saveSession(currentUser);
+
+  if (changed) {
+    const cache = readCache();
+    cache.rankings[currentUser.id] = {
+      id: currentUser.id,
+      nick: currentUser.nick,
+      bestFloor: currentUser.bestFloor,
+      games: currentUser.games,
+      updatedAt: Date.now()
+    };
+    writeCache(cache);
+    renderGlobalRanking();
+    syncUserToCloud(currentUser);
+  }
+}
+
+function renderGlobalRanking() {
+  const cache = readCache();
+  const list = Object.values(cache.rankings).sort((a, b) => (b.bestFloor - a.bestFloor) || (b.games - a.games));
+  const box = $('globalRankList');
+  if (list.length === 0) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = list.map((p, idx) => {
+    const isMe = currentUser && currentUser.id === p.id;
+    const rankLabel = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+    return `
+      <div class="list-row ${isMe ? 'me' : ''}">
+        <div class="l-main">${rankLabel} ${p.nick}</div>
+        <div class="r-val">${p.bestFloor || 0}층</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function enterGameScreen() {
+  if (!currentUser) return;
+  $('authScreen').style.display = 'none';
+  $('gameScreen').style.display = 'flex';
+  $('headerNick').textContent = currentUser.nick;
+  $('bestFloorVal').textContent = currentUser.bestFloor + '층';
+  $('gamesVal').textContent = currentUser.games + '판';
+  $('curFloorVal').textContent = '0층';
+
+  refreshKeyBindUI();
+  prepareReadyStage(Date.now() & 0x7fffffff);
+  renderGlobalRanking();
+  renderRoomMembers();
+  refreshGlobalRanks();
+
+  if (globalRankTimer) clearInterval(globalRankTimer);
+  globalRankTimer = setInterval(refreshGlobalRanks, 8000);
+}
+
+function exitToAuthScreen() {
+  if (globalRankTimer) { clearInterval(globalRankTimer); globalRankTimer = null; }
+  resetNet();
+  currentUser = null;
+  bestFloor = 0;
+  saveSession(null);
+  $('gameScreen').style.display = 'none';
+  $('authScreen').style.display = 'flex';
+  $('authPass').value = '';
+  $('authFeedback').textContent = '';
+}
+
+async function authenticate(isRegister) {
+  const id = $('authUser').value.trim();
+  const pw = $('authPass').value;
+  const nickIn = $('authNick').value.trim();
+
+  if (!/^[a-zA-Z0-9_가-힣]{2,14}$/.test(id)) {
+    $('authFeedback').textContent = '아이디 2~14자 입력';
+    return;
+  }
+  if (pw.length < 4) {
+    $('authFeedback').textContent = '비밀번호 4자 이상 입력';
+    return;
+  }
+
+  $('loginBtn').disabled = true;
+  $('registerBtn').disabled = true;
+  $('authFeedback').textContent = '...';
+
+  try {
+    let remote = null;
+    try {
+      remote = await fbGet(`accounts/${encodeURIComponent(id)}`);
+    } catch (e) {
+      remote = readCache().accounts[id] || null;
+    }
+
+    if (isRegister) {
+      if (remote && remote.id) {
+        $('authFeedback').textContent = '이미 존재하는 아이디';
+        return;
+      }
+      const nick = nickIn || id;
+      currentUser = { id, password: pw, nick, bestFloor: 0, games: 0 };
+      bestFloor = 0;
+      saveSession(currentUser);
+      await syncUserToCloud(currentUser);
+      enterGameScreen();
+    } else {
+      if (!remote || !remote.id) {
+        $('authFeedback').textContent = '존재하지 않는 아이디';
+        return;
+      }
+      if (remote.password && remote.password !== pw) {
+        $('authFeedback').textContent = '비밀번호 불일치';
+        return;
+      }
+      const localAcc = readCache().accounts[id] || {};
+      currentUser = {
+        id,
+        password: remote.password || pw,
+        nick: remote.nick || localAcc.nick || id,
+        bestFloor: Math.max(Number(remote.bestFloor) || 0, Number(localAcc.bestFloor) || 0),
+        games: Math.max(Number(remote.games) || 0, Number(localAcc.games) || 0)
+      };
+      bestFloor = currentUser.bestFloor;
+      saveSession(currentUser);
+      await syncUserToCloud(currentUser);
+      enterGameScreen();
+    }
+  } finally {
+    $('loginBtn').disabled = false;
+    $('registerBtn').disabled = false;
+  }
+}
+
+$('loginBtn').onclick = () => authenticate(false);
+$('registerBtn').onclick = () => authenticate(true);
+$('logoutBtn').onclick = () => { $('logoutBtn').blur(); exitToAuthScreen(); };
+['authUser', 'authPass', 'authNick'].forEach(fid => {
+  $(fid).addEventListener('keydown', e => {
+    if (e.code === 'Enter') {
+      e.preventDefault();
+      authenticate(false);
+    }
+  });
+});
+
+async function restoreSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.id) return false;
+
+    const localAcc = readCache().accounts[saved.id] || {};
+    currentUser = {
+      id: saved.id,
+      password: saved.password || localAcc.password || '',
+      nick: saved.nick || localAcc.nick || saved.id,
+      bestFloor: Math.max(Number(saved.bestFloor) || 0, Number(localAcc.bestFloor) || 0),
+      games: Math.max(Number(saved.games) || 0, Number(localAcc.games) || 0)
+    };
+    bestFloor = currentUser.bestFloor;
+    saveSession(currentUser);
+    enterGameScreen();
+
+    try {
+      const remote = await fbGet(`accounts/${encodeURIComponent(currentUser.id)}`);
+      if (remote && typeof remote === 'object') {
+        const latestBest = Math.max(currentUser.bestFloor, Number(remote.bestFloor) || 0);
+        const latestGames = Math.max(currentUser.games, Number(remote.games) || 0);
+        currentUser.nick = remote.nick || currentUser.nick;
+        currentUser.bestFloor = latestBest;
+        currentUser.games = latestGames;
+        bestFloor = latestBest;
+        saveSession(currentUser);
+        $('headerNick').textContent = currentUser.nick;
+        $('bestFloorVal').textContent = bestFloor + '층';
+        $('gamesVal').textContent = latestGames + '판';
+        syncUserToCloud(currentUser);
+      }
+    } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ==================== 사운드 ==================== */
+let audioCtx = null, soundOn = true;
+function tone(freq, type, dur, endFreq) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, now);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur);
+  } catch (e) {}
+}
+$('soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  $('soundBtn').blur();
+};
+
+/* ==================== PeerJS 연속 멀티플레이 (대기/중단 없음) ==================== */
+let mode = 'solo', mySlot = 0, players = [0], opp = {}, conns = [], hc = null, peer = null, roomCode = '';
+let sharedSeed = 12345;
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+function mkPeer(id) {
+  if (typeof Peer === 'undefined') return null;
+  const p = id ? new Peer(id, { config: ICE }) : new Peer({ config: ICE });
+  p.on('disconnected', () => {
+    if (peer === p && !p.destroyed) {
+      setTimeout(() => {
+        if (peer === p && p.disconnected && !p.destroyed) {
+          try { p.reconnect(); } catch (e) {}
+        }
+      }, 1500);
+    }
+  });
+  return p;
+}
+
+function broadcast(m, except) {
+  conns.forEach(c => { if (c !== except && c.open) c.send(m); });
+}
+
+function resetNet() {
+  if (peer) { peer.destroy(); peer = null; }
+  conns = []; hc = null; opp = {};
+  mode = 'solo'; mySlot = 0; players = [0]; roomCode = '';
+  $('roomTag').textContent = '솔로';
+  renderRoomMembers();
+}
+
+function setPlayers(slots) {
+  players = slots.slice().sort((a, b) => a - b);
+  for (const s of players) {
+    if (s !== mySlot && !opp[s]) {
+      opp[s] = { nick: 'P' + (s + 1), step: 0, x: 0, dir: 1, alive: false, best: 0, combo: 0 };
+    }
+  }
+  for (const s in opp) if (!players.includes(+s)) delete opp[s];
+  renderRoomMembers();
+}
+
+function syncPlayers() {
+  const sl = [0, ...conns.filter(c => c.open).map(c => c.slot)];
+  broadcast({ t: 'players', slots: sl });
+  setPlayers(sl);
+  sendState(true);
+}
+
+function sendState(force) {
+  if (mode === 'solo' || !currentUser) return;
+  const curValid = alive ? step : 0;
+  const m = {
+    t: 'pos',
+    nick: currentUser.nick,
+    step: curValid,
+    x: alive ? px : 0,
+    dir,
+    alive,
+    best: bestFloor,
+    combo
+  };
+  if (mode === 'guest' && hc && hc.open) hc.send(m);
+  else if (mode === 'host') broadcast({ ...m, slot: 0 });
+}
+
+function hostRoom() {
+  if (!currentUser) return;
+  resetNet();
+  mode = 'host';
+  mySlot = 0;
+  roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+  sharedSeed = Date.now() & 0x7fffffff;
+  setPlayers([0]);
+  prepareReadyStage(sharedSeed);
+  $('roomTag').textContent = `방 ${roomCode}`;
+
+  peer = mkPeer('stairs-vs-' + roomCode);
+  if (!peer) return;
+  peer.on('connection', c => {
+    const slot = [1, 2, 3].find(s => !conns.some(x => x.slot === s));
+    if (slot === undefined) {
+      c.on('open', () => setTimeout(() => c.close(), 200));
+      return;
+    }
+    c.slot = slot;
+    conns.push(c);
+    c.on('open', () => {
+      c.send({ t: 'welcome', slot, seed: sharedSeed });
+      syncPlayers();
+    });
+    c.on('data', d => {
+      const o = opp[c.slot];
+      if (!o) return;
+      if (d.t === 'pos') {
+        o.nick = d.nick || o.nick;
+        o.step = d.step || 0;
+        o.x = d.x || 0;
+        o.dir = d.dir || 1;
+        o.alive = Boolean(d.alive);
+        o.best = d.best || o.best;
+        o.combo = d.combo || 0;
+        broadcast({ t: 'pos', slot: c.slot, nick: o.nick, step: o.step, x: o.x, dir: o.dir, alive: o.alive, best: o.best, combo: o.combo }, c);
+        renderRoomMembers();
+      }
+    });
+    c.on('close', () => {
+      conns = conns.filter(x => x !== c);
+      delete opp[c.slot];
+      syncPlayers();
+    });
+  });
+  peer.on('error', e => { if (e.type === 'unavailable-id') hostRoom(); });
+}
+
+function joinRoom() {
+  if (!currentUser) return;
+  const code = $('roomInput').value.trim();
+  if (code.length !== 4 || isNaN(code)) return;
+
+  resetNet();
+  mode = 'guest';
+  mySlot = 0;
+  roomCode = code;
+  setPlayers([0]);
+  $('roomTag').textContent = `연결 중...`;
+
+  peer = mkPeer(undefined);
+  if (!peer) return;
+  peer.on('open', () => {
+    if (hc) return;
+    const c = hc = peer.connect('stairs-vs-' + code, { reliable: true });
+    c.on('open', () => {
+      $('roomTag').textContent = `방 ${code}`;
+      sendState(true);
+    });
+    c.on('data', d => {
+      if (d.t === 'welcome') {
+        mySlot = d.slot;
+        sharedSeed = d.seed || sharedSeed;
+        prepareReadyStage(sharedSeed);
+        sendState(true);
+      } else if (d.t === 'players') {
+        setPlayers(d.slots);
+        sendState(true);
+      } else if (d.t === 'pos') {
+        const o = opp[d.slot];
+        if (o) {
+          o.nick = d.nick || o.nick;
+          o.step = d.step || 0;
+          o.x = d.x || 0;
+          o.dir = d.dir || 1;
+          o.alive = Boolean(d.alive);
+          o.best = d.best || o.best;
+          o.combo = d.combo || 0;
+          renderRoomMembers();
+        }
+      }
+    });
+    c.on('close', () => {
+      if (hc !== c) return;
+      resetNet();
+    });
+  });
+  peer.on('error', () => resetNet());
+}
+
+$('soloModeBtn').onclick = () => {
+  $('soloModeBtn').blur();
+  resetNet();
+  sharedSeed = Date.now() & 0x7fffffff;
+  prepareReadyStage(sharedSeed);
+};
+$('createRoomBtn').onclick = () => { $('createRoomBtn').blur(); hostRoom(); };
+$('joinRoomBtn').onclick = () => { $('joinRoomBtn').blur(); joinRoom(); };
+
+/* ==================== 계단 생성 (코인 없음) & 즉각 스냅 이동 ==================== */
+let rng = mulberry(12345), stairs = [0], genDir = 1, genRunLeft = 0;
+let step = 0, px = 0, dir = 1, energy = 100;
+let alive = false, hasFallen = false, deadAt = 0;
+let combo = 0, lastStepPerf = 0;
+let renderX = 0, renderStep = 0, fallVy = 0, fallRot = 0, camX = 0, camY = 0;
+let particles = [];
+
+function resetStairs(seed) {
+  rng = mulberry(seed || 12345);
+  stairs = [0];
+  genDir = rng() < 0.5 ? 1 : -1;
+  genRunLeft = 2 + (rng() * 3 | 0);
+  ensureStairs(260);
+}
+
+function ensureStairs(target) {
+  while (stairs.length <= target + 150) {
+    const idx = stairs.length;
+    if (genRunLeft <= 0) {
+      genDir = -genDir;
+      const r = rng();
+      genRunLeft = r < 0.18 ? 1 : r < 0.42 ? 2 : r < 0.70 ? 3 : r < 0.88 ? 4 : 5;
+    }
+    stairs.push(stairs[idx - 1] + genDir);
+    genRunLeft--;
+  }
+}
+
+function setStageOverlay(show, icon = '🪜', floorText = '0층', stateText = 'READY') {
+  const ov = $('stageOverlay');
+  if (!show) {
+    ov.style.display = 'none';
+    return;
+  }
+  ov.style.display = 'flex';
+  $('ovIcon').textContent = icon;
+  $('ovFloor').textContent = floorText;
+  $('ovState').textContent = stateText;
+}
+
+function prepareReadyStage(seed) {
+  resetStairs(seed || sharedSeed);
+  step = 0;
+  px = 0;
+  dir = stairs[1] - stairs[0];
+  energy = 100;
+  alive = false;
+  hasFallen = false;
+  combo = 0;
+  lastStepPerf = 0;
+  renderX = 0;
+  renderStep = 0;
+  fallVy = 0;
+  fallRot = 0;
+  camX = 0;
+  camY = 0;
+  particles = [];
+  $('curFloorVal').textContent = '0층';
+  setStageOverlay(true, '🪜', '0층', 'READY');
+  sendState(true);
+  renderRoomMembers();
+}
+
+function spawnFX(wx, ws, color, count = 6) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: wx,
+      step: ws,
+      vx: (Math.random() - 0.5) * 4.4,
+      vy: Math.random() * 2.6 + 0.8,
+      color,
+      size: Math.random() * 3 + 2.5,
+      life: 1.0
+    });
+  }
+}
+
+function getDrainRate(s) {
+  const c = Math.min(s, 2000);
+  if (c <= 100) return 12 + (c / 100) * 11;
+  if (c <= 400) return 23 + ((c - 100) / 300) * 21;
+  if (c <= 700) return 44 + ((c - 400) / 300) * 30;
+  return 74 + ((c - 700) / 1300) * 52;
+}
+
+function stepAction(isTurn) {
+  if (!currentUser) return;
+
+  if (hasFallen) {
+    if ((Date.now() - deadAt) < 320) return;
+    if (mode === 'solo') sharedSeed = Date.now() & 0x7fffffff;
+    prepareReadyStage(sharedSeed);
+    return;
+  }
+
+  if (!alive) {
+    alive = true;
+    energy = 100;
+    setStageOverlay(false);
+  }
+
+  if (isTurn) dir = -dir;
+  const nextStep = step + 1;
+  const nextX = px + dir;
+  ensureStairs(nextStep);
+
+  if (stairs[nextStep] === nextX) {
+    const nowP = performance.now();
+    combo = (lastStepPerf > 0 && (nowP - lastStepPerf) < 290) ? Math.min(99, combo + 1) : 1;
+    lastStepPerf = nowP;
+
+    step = nextStep;
+    px = nextX;
+    // 캐릭터 위치는 딱딱 끊어지게 즉시 스냅
+    renderX = px;
+    renderStep = step;
+    energy = Math.min(100, energy + Math.max(8.2, 14.2 - (Math.min(step, 2000) / 1000) * 4.5));
+
+    if (isTurn) tone(540 + (step % 10) * 20, 'sine', 0.055, 680);
+    else tone(400 + (step % 12) * 18, 'triangle', 0.045);
+    spawnFX(px, step, combo >= 5 ? '#38bdf8' : '#e2e8f0', 4);
+
+    if (step > bestFloor) {
+      bestFloor = step;
+      recordPlayerProgress(bestFloor, false);
+    }
+    $('curFloorVal').textContent = step + '층';
+
+    sendState(false);
+    renderRoomMembers();
+  } else {
+    step = nextStep;
+    px = nextX;
+    renderX = px;
+    renderStep = step;
+    failRun(nextStep - 1);
+  }
+}
+
+function failRun(validStep) {
+  if (!alive) return;
+  alive = false;
+  hasFallen = true;
+  combo = 0;
+  deadAt = Date.now();
+  fallVy = -4.2;
+  tone(250, 'sawtooth', 0.3, 60);
+  spawnFX(px, step, '#fb7185', 14);
+
+  if (validStep > bestFloor) bestFloor = validStep;
+  recordPlayerProgress(bestFloor, true);
+
+  $('curFloorVal').textContent = `${validStep}층`;
+  setStageOverlay(true, '💥', `${validStep}층`, 'GAME OVER');
+
+  sendState(true);
+  renderRoomMembers();
+}
+
+function bindPadBtn(btn, isTurn) {
+  btn.onpointerdown = e => {
+    e.preventDefault();
+    if (!currentUser) return;
+    if (document.activeElement) document.activeElement.blur();
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 70);
+    stepAction(isTurn);
+  };
+}
+bindPadBtn($('turnBtn'), true);
+bindPadBtn($('climbBtn'), false);
+
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+
+  // 키 설정 모달에서 키 입력 대기 중일 때
+  if (listeningTarget) {
+    e.preventDefault();
+    if (e.code === 'Escape') {
+      listeningTarget = null;
+      refreshKeyBindUI();
+      return;
+    }
+    const { action, slot } = listeningTarget;
+    const otherAction = action === 'turn' ? 'climb' : 'turn';
+    // 다른 슬롯에 동일 키가 있으면 기존 키와 교체
+    for (let i = 0; i < 2; i++) {
+      if (keyBinds[otherAction][i] === e.code) {
+        keyBinds[otherAction][i] = keyBinds[action][slot];
+      }
+      if (i !== slot && keyBinds[action][i] === e.code) {
+        keyBinds[action][i] = keyBinds[action][slot];
+      }
+    }
+    keyBinds[action][slot] = e.code;
+    listeningTarget = null;
+    saveKeyBinds();
+    return;
+  }
+
+  if (!currentUser) return;
+  const active = document.activeElement;
+  if (active && active.tagName === 'INPUT') {
+    if (e.code === 'Enter' && active.id === 'roomInput') {
+      e.preventDefault();
+      active.blur();
+      joinRoom();
+    }
+    return;
+  }
+
+  const c = e.code;
+  const isTurnKey = keyBinds.turn.includes(c);
+  const isClimbKey = keyBinds.climb.includes(c);
+  const isResetKey = (c === 'Enter' || c === 'KeyR');
+
+  if (!isTurnKey && !isClimbKey && !isResetKey) return;
+  e.preventDefault();
+  if (active && active.tagName === 'BUTTON') active.blur();
+
+  if (hasFallen) {
+    stepAction(false);
+    return;
+  }
+
+  if (isTurnKey) {
+    $('turnBtn').classList.add('pressed');
+    setTimeout(() => $('turnBtn').classList.remove('pressed'), 70);
+    stepAction(true);
+  } else if (isClimbKey) {
+    $('climbBtn').classList.add('pressed');
+    setTimeout(() => $('climbBtn').classList.remove('pressed'), 70);
+    stepAction(false);
+  }
+});
+
+function renderRoomMembers() {
+  const myCur = alive ? step : 0;
+  const list = players.map(s => {
+    if (s === mySlot) {
+      return { me: true, nick: currentUser ? currentUser.nick : '나', step: myCur };
+    }
+    const o = opp[s] || { nick: 'P' + (s + 1), step: 0, alive: false };
+    return { me: false, nick: o.nick, step: o.alive ? (o.step || 0) : 0 };
+  }).sort((a, b) => b.step - a.step);
+
+  $('roomMembersList').innerHTML = list.map(p => {
+    let diffHtml = '';
+    if (!p.me && mode !== 'solo') {
+      const diff = p.step - myCur;
+      if (diff > 0) diffHtml = `<span class="diff-pill diff-up">+${diff}</span>`;
+      else if (diff < 0) diffHtml = `<span class="diff-pill diff-down">${diff}</span>`;
+      else diffHtml = `<span class="diff-pill diff-same">0</span>`;
+    }
+    return `
+      <div class="list-row ${p.me ? 'me' : ''}">
+        <div class="l-main">${p.nick}${diffHtml}</div>
+        <div class="r-val">${p.step}층</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ==================== 7단계 자연스럽게 변하는 다채로운 고도 배경 ==================== */
+const cv = $('stage'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+ctx.imageSmoothingEnabled = false;
+
+const SKY_STAGES = [
+  { step: 0,   top: [56, 152, 212],  bot: [186, 230, 253] }, // 0층: 맑은 아침 하늘
+  { step: 90,  top: [37, 99, 235],   bot: [147, 197, 253] }, // 90층: 청명한 낮 하늘
+  { step: 190, top: [88, 28, 135],   bot: [251, 146, 60]  }, // 190층: 황혼 노을
+  { step: 310, top: [15, 23, 42],    bot: [49, 46, 129]   }, // 310층: 깊은 밤하늘
+  { step: 460, top: [6, 24, 38],     bot: [19, 78, 74]    }, // 460층: 성층권 오로라
+  { step: 650, top: [9, 6, 28],      bot: [59, 7, 100]    }, // 650층: 심우주 성운
+  { step: 900, top: [2, 2, 10],      bot: [30, 27, 75]    }  // 900층+: 은하수 심연
+];
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(e0, e1, x) {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+function bandAlpha(val, in0, in1, out0, out1) {
+  return smoothstep(in0, in1, val) * (1 - smoothstep(out0, out1, val));
+}
+
+function getSkyColors(alt) {
+  let i = 0;
+  while (i < SKY_STAGES.length - 2 && alt >= SKY_STAGES[i + 1].step) i++;
+  const s0 = SKY_STAGES[i];
+  const s1 = SKY_STAGES[i + 1];
+  const t = smoothstep(s0.step, s1.step, alt);
+  const top = s0.top.map((c, idx) => Math.round(lerp(c, s1.top[idx], t)));
+  const bot = s0.bot.map((c, idx) => Math.round(lerp(c, s1.bot[idx], t)));
+  return {
+    topCss: `rgb(${top[0]},${top[1]},${top[2]})`,
+    botCss: `rgb(${bot[0]},${bot[1]},${bot[2]})`
+  };
+}
+
+function drawBackdrop(alt) {
+  const { topCss, botCss } = getSkyColors(alt);
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, topCss);
+  grad.addColorStop(1, botCss);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 1) 0~240층: 부드러운 구름
+  const cloudA = 1 - smoothstep(160, 250, alt);
+  if (cloudA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = cloudA * 0.55;
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 7; i++) {
+      const cx = ((i * 155 - camX * 6) % (W + 140) + (W + 140)) % (W + 140) - 70;
+      const cy = 70 + (i * 78 + camY * 4) % 340;
+      ctx.fillRect(Math.round(cx), Math.round(cy), 72, 18);
+      ctx.fillRect(Math.round(cx + 14), Math.round(cy - 10), 44, 12);
+    }
+    ctx.restore();
+  }
+
+  // 2) 0~140층: 지상 도시 스카이라인
+  const cityA = 1 - smoothstep(70, 140, alt);
+  if (cityA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = cityA;
+    const baseY = H + Math.max(0, camY * 2.8);
+    const towers = [
+      { x: 16, w: 86, h: 270, col: 'rgba(30, 58, 95, 0.45)' },
+      { x: 112, w: 64, h: 205, col: 'rgba(51, 85, 119, 0.38)' },
+      { x: 344, w: 80, h: 255, col: 'rgba(30, 58, 95, 0.44)' },
+      { x: 436, w: 86, h: 190, col: 'rgba(51, 85, 119, 0.36)' }
+    ];
+    towers.forEach(t => {
+      ctx.fillStyle = t.col;
+      ctx.fillRect(t.x, baseY - t.h, t.w, t.h + 160);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      for (let wy = baseY - t.h + 18; wy < baseY - 24; wy += 26) {
+        for (let wx = t.x + 12; wx < t.x + t.w - 16; wx += 20) {
+          ctx.fillRect(wx, wy, 10, 14);
+        }
+      }
+    });
+    ctx.restore();
+  }
+
+  // 3) 65~230층: 원경 산맥 실루엣
+  const mtnA = bandAlpha(alt, 60, 105, 180, 235);
+  if (mtnA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = mtnA * 0.42;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 60; x += 60) {
+      const mh = 150 + Math.sin((x + camX * 14) * 0.012) * 55 + Math.cos(x * 0.025) * 30;
+      ctx.lineTo(x, H - mh);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 4) 150~300층: 석양 태양
+  const sunA = bandAlpha(alt, 145, 190, 255, 305);
+  if (sunA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = sunA * 0.78;
+    const sunGrad = ctx.createRadialGradient(W * 0.5, H * 0.52, 10, W * 0.5, H * 0.52, 110);
+    sunGrad.addColorStop(0, '#fef08a');
+    sunGrad.addColorStop(0.5, 'rgba(251, 146, 60, 0.65)');
+    sunGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.52, 110, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 5) 260층 이상: 밤하늘 & 우주 별빛
+  const starA = smoothstep(250, 320, alt);
+  if (starA > 0.01) {
+    ctx.save();
+    const nowSec = performance.now() * 0.002;
+    for (let i = 0; i < 42; i++) {
+      const sx = ((i * 127 - camX * 5) % W + W) % W;
+      const sy = ((i * 89 + camY * 6) % (H * 0.92) + (H * 0.92)) % (H * 0.92);
+      const twinkle = 0.45 + 0.55 * Math.sin(nowSec + i * 1.7);
+      ctx.globalAlpha = starA * twinkle;
+      ctx.fillStyle = i % 4 === 0 ? '#fde047' : (i % 5 === 0 ? '#93c5fd' : '#ffffff');
+      const sz = i % 6 === 0 ? 3 : 2;
+      ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+    }
+    ctx.restore();
+  }
+
+  // 6) 270~470층: 초승달
+  const moonA = bandAlpha(alt, 265, 315, 420, 480);
+  if (moonA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = moonA * 0.88;
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(W * 0.78, 135, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = topCss;
+    ctx.beginPath();
+    ctx.arc(W * 0.78 - 10, 129, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 7) 410~660층: 성층권 오로라 커튼
+  const auroraA = bandAlpha(alt, 405, 465, 600, 670);
+  if (auroraA > 0.01) {
+    ctx.save();
+    const t = performance.now() * 0.0012;
+    for (let band = 0; band < 3; band++) {
+      ctx.globalAlpha = auroraA * (0.24 - band * 0.05);
+      const aGrad = ctx.createLinearGradient(0, 90 + band * 55, 0, 270 + band * 55);
+      aGrad.addColorStop(0, 'rgba(52, 211, 153, 0)');
+      aGrad.addColorStop(0.5, band % 2 === 0 ? '#34d399' : '#38bdf8');
+      aGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = aGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 320);
+      for (let x = 0; x <= W; x += 24) {
+        const y = 160 + band * 45 + Math.sin(x * 0.014 + t + band) * 28;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, 340);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 8) 600층 이상: 심우주 행성 및 성운 광채
+  const spaceA = smoothstep(590, 670, alt);
+  if (spaceA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = spaceA * 0.55;
+    const neb = ctx.createRadialGradient(W * 0.26, H * 0.32, 12, W * 0.26, H * 0.32, 165);
+    neb.addColorStop(0, 'rgba(168, 85, 247, 0.55)');
+    neb.addColorStop(0.55, 'rgba(59, 130, 246, 0.22)');
+    neb.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = neb;
+    ctx.fillRect(0, 0, W, H);
+
+    // 토성형 행성
+    ctx.globalAlpha = spaceA * 0.85;
+    const pxPos = W * 0.24;
+    const pyPos = 175;
+    ctx.fillStyle = '#c084fc';
+    ctx.beginPath();
+    ctx.arc(pxPos, pyPos, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243, 232, 255, 0.75)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(pxPos, pyPos, 44, 11, -0.28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawConcreteStair(sx, sy, stepW, index, isStartHint) {
+  const left = Math.round(sx - stepW * 0.5);
+  const top = Math.round(sy);
+  const w = Math.round(stepW);
+  const h = 22;
+  const isMilestone = index > 0 && index % 50 === 0;
+
+  ctx.fillStyle = '#261e18';
+  ctx.fillRect(left - 2, top - 2, w + 4, h + 4);
+  ctx.fillStyle = isMilestone ? '#fef08a' : '#f5f3ef';
+  ctx.fillRect(left, top, w, 6);
+  ctx.fillStyle = isMilestone ? '#f59e0b' : '#c2bcb2';
+  ctx.fillRect(left, top + 6, w, h - 9);
+  ctx.fillStyle = isMilestone ? '#b45309' : '#7f7970';
+  ctx.fillRect(left, top + h - 3, w, 3);
+
+  ctx.fillStyle = '#57534e';
+  ctx.fillRect(left + Math.round(w * 0.2), top + 9, 4, 4);
+  ctx.fillRect(left + Math.round(w * 0.72), top + 11, 4, 4);
+
+  if (isStartHint) {
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(left - 4, top - 4, w + 8, h + 8);
+  }
+}
+
+function drawCorgiPet(sx, sy, cDir) {
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.scale((cDir || 1) * 1.24, 1.24);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-8, -6, 4, 6);
+  ctx.fillRect(4, -6, 4, 6);
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(-10, -16, 20, 11);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(4, -15, 6, 9);
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(2, -25, 13, 11);
+  ctx.fillRect(2, -30, 4, 5);
+  ctx.fillRect(9, -30, 4, 5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(10, -21, 6, 6);
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(8, -23, 2, 2);
+  ctx.fillRect(15, -20, 2, 2);
+  ctx.restore();
+}
+
+function drawBusinessman(sx, sy, cDir, isAlive, rot, curCombo, label, isGhost) {
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  if (isGhost) ctx.globalAlpha = 0.72;
+  if (!isAlive) ctx.rotate(rot);
+
+  if (isAlive && curCombo >= 3) {
+    const back = -(cDir || 1);
+    ctx.save();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.56)';
+    ctx.beginPath();
+    ctx.moveTo(0, -54);
+    ctx.lineTo(back * 44, -44);
+    ctx.lineTo(back * 30, -28);
+    ctx.lineTo(back * 48, -14);
+    ctx.lineTo(back * 26, 0);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.scale((cDir || 1) * 1.24, 1.24);
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-7, -10, 6, 8);
+  ctx.fillRect(2, -10, 6, 8);
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(-8, -3, 7, 3);
+  ctx.fillRect(2, -3, 8, 3);
+
+  ctx.fillStyle = isGhost ? '#059669' : '#1d4ed8';
+  ctx.fillRect(-10, -25, 20, 16);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(1, -24, 5, 11);
+  ctx.fillStyle = isGhost ? '#fbbf24' : '#dc2626';
+  ctx.fillRect(3, -23, 3, 9);
+
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(8, -14, 10, 8);
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(9, -13, 8, 6);
+
+  ctx.fillStyle = '#fed7aa';
+  ctx.fillRect(-10, -42, 20, 17);
+  ctx.fillStyle = '#a8a29e';
+  ctx.fillRect(-2, -31, 12, 6);
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(3, -30, 4, 3);
+
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-1, -40, 6, 6);
+  ctx.strokeRect(6, -40, 6, 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, -39, 4, 4);
+  ctx.fillRect(7, -39, 4, 4);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(2, -38, 2, 2);
+  ctx.fillRect(9, -38, 2, 2);
+
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(-11, -46, 22, 6);
+  ctx.fillRect(-11, -42, 5, 11);
+  ctx.fillRect(3, -51, 5, 5);
+
+  ctx.restore();
+
+  if (label) {
+    ctx.save();
+    ctx.font = '800 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeText(label, sx, sy - 68);
+    ctx.fillStyle = isGhost ? '#6ee7b7' : '#fde047';
+    ctx.fillText(label, sx, sy - 68);
+    ctx.restore();
+  }
+}
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  if (alive) {
+    energy = Math.max(0, energy - getDrainRate(step) * dt);
+    if (energy <= 0) failRun(step);
+  }
+
+  if (combo > 0 && (now - lastStepPerf) > 380) combo = 0;
+
+  if (alive) {
+    // 캐릭터는 각 계단 좌표에 딱딱 끊어지게 고정
+    renderX = px;
+    renderStep = step;
+  } else if (hasFallen) {
+    fallVy += 28 * dt;
+    renderStep -= fallVy * dt * 0.42;
+    fallRot += dt * 7 * (dir || 1);
+  }
+
+  // 카메라는 부드럽게 플레이어를 추적
+  const camTargetX = hasFallen ? 0 : renderX;
+  const camTargetY = hasFallen ? 0 : renderStep;
+  camX += (camTargetX - camX) * Math.min(1, dt * 11);
+  camY += (camTargetY - camY) * Math.min(1, dt * 11);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.step += p.vy * dt;
+    p.vy -= 9 * dt;
+    p.life -= dt * 2.5;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  drawBackdrop(camY);
+
+  const stepW = 68, stepH = 42;
+  const toX = wx => W * 0.5 + (wx - camX) * stepW;
+  const toY = ws => H * 0.72 - (ws - camY) * stepH;
+
+  const gY = toY(0);
+  if (gY < H + 50) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, gY, W, H - gY + 80);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, gY, W, 5);
+  }
+
+  const minS = Math.max(1, Math.floor(camY) - 10);
+  const maxS = Math.floor(camY) + 22;
+  ensureStairs(maxS);
+  for (let i = minS; i <= maxS; i++) {
+    drawConcreteStair(toX(stairs[i]), toY(i), stepW, i, !alive && !hasFallen && i === 1);
+  }
+
+  if (mode !== 'solo') {
+    for (const s of players) {
+      if (s === mySlot || !opp[s]) continue;
+      const o = opp[s];
+      const oStep = o.alive ? (o.step || 0) : 0;
+      const oX = o.alive ? (o.x || 0) : 0;
+      drawBusinessman(toX(oX), toY(oStep), o.dir || 1, true, 0, o.combo || 0, `${o.nick} ${oStep}층`, true);
+    }
+  }
+
+  if (alive && step > 0) {
+    const petStep = step - 1;
+    drawCorgiPet(toX(stairs[petStep]), toY(petStep), dir);
+  }
+  drawBusinessman(toX(renderX), toY(renderStep), dir, !hasFallen, fallRot, combo, currentUser ? currentUser.nick : '', false);
+
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(toX(p.x) - p.size / 2, toY(p.step) - p.size / 2, p.size, p.size);
+    ctx.restore();
+  });
+
+  const displayStep = alive ? step : 0;
+
+  // 체력 게이지
+  const barW = 290, barX = (W - barW) / 2;
+  ctx.fillStyle = '#1e1b18';
+  ctx.fillRect(barX - 4, 16, barW + 8, 26);
+  ctx.fillStyle = '#fde68a';
+  ctx.fillRect(barX - 2, 18, barW + 4, 22);
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(barX, 20, barW, 18);
+  ctx.fillStyle = energy < 25 ? '#ef4444' : '#ea580c';
+  ctx.fillRect(barX + 1, 21, Math.round((barW - 2) * (energy / 100)), 16);
+
+  // 층수 숫자
+  ctx.font = '900 54px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#1c1917';
+  ctx.strokeText(String(displayStep), W / 2, 96);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(String(displayStep), W / 2, 96);
+
+  requestAnimationFrame(loop);
+}
+
+refreshKeyBindUI();
+restoreSavedSession().then(loggedIn => {
+  if (!loggedIn) {
+    $('authScreen').style.display = 'flex';
+    $('gameScreen').style.display = 'none';
+  }
+});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
